@@ -16,11 +16,6 @@ use Streamlike\Api\Exception\InvalidInputException;
 
 class Sdk
 {
-    /**
-     * HTTP Separator for multipart request.
-     */
-    const BOUNDARY = 'STREAMLIKEBOUND';
-
     private $token;
     private $host = 'https://api.streamlike.com/';
     private $isAuthenticating = false;
@@ -197,9 +192,7 @@ class Sdk
             $headers[] = 'X-Streamlike-Authorization: streamlikeAuth token="'.$this->token.'"';
         }
 
-        if ($isMultipart) {
-            $headers[] = 'Content-Type: multipart/form-data; boundary="'.self::BOUNDARY.'"';
-        } else {
+        if (!$isMultipart) {
             $headers[] = 'Content-type: application/json';
         }
 
@@ -238,39 +231,27 @@ class Sdk
      */
     private static function buildPayload(array $args, array $files)
     {
-        $payload = \json_encode($args);
-
         if (!empty($files)) {
-            $payload = '
---'.self::BOUNDARY.'
-Content-Type: application/json; charset=UTF-8
-Content-Disposition: form-data; name="resource"
+            $payload = [];
 
-'.$payload.'
+            if (!empty($args)) {
+                $payload['resource'] = json_encode($args);
+            }
 
---'.self::BOUNDARY;
             $flattenedFiles = self::arrayToForm($files);
 
             foreach ($flattenedFiles as $inputName => $filePath) {
-                if (!file_exists($filePath) || false === ($fileData = file_get_contents($filePath))) {
-                    throw new Exception('Multipart: could not download file.');
+                if (!file_exists($filePath)) {
+                    throw new Exception('Multipart: could not find file.');
                 }
 
-                $fileName = pathinfo($filePath, PATHINFO_BASENAME);
-
-                $payload .=
-'
-Content-Transfer-Encoding: binary
-Content-Disposition: form-data; name="'.$inputName.'"; filename="'.$fileName.'"
-
-'.$fileData.'
---'.self::BOUNDARY;
+                $payload[$inputName] = new \CURLFile($filePath);
             }
 
-            $payload .= '--';
+            return $payload;
         }
 
-        return $payload;
+        return json_encode($args);
     }
 
     /**
