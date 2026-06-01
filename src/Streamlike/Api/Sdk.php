@@ -200,6 +200,8 @@ class Sdk
             CURLOPT_URL => $this->host.$path,
             CURLOPT_HTTPHEADER => $headers,
             CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_CONNECTTIMEOUT => 3,
+            CURLOPT_TIMEOUT => 5,
         ];
 
         if ('POST' === $verb) {
