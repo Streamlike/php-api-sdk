@@ -2,8 +2,6 @@
 
 namespace Streamlike\Api\Exception;
 
-use Exception as BaseException;
-
 class InvalidInputException extends Exception
 {
     /**
@@ -11,7 +9,12 @@ class InvalidInputException extends Exception
      */
     private $errors;
 
-    public function __construct($message, array $errors = [], BaseException $previous = null)
+    /**
+     * @param string          $message
+     * @param array           $errors
+     * @param null|\Exception $previous
+     */
+    public function __construct($message, array $errors = [], $previous = null)
     {
         parent::__construct($message, 400, $previous);
 
